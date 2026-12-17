@@ -93,7 +93,7 @@ async function webhook(request, env) {
     headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json" },
     body: JSON.stringify({
       sender: { name: "Ian Veylo", email: env.SENDER_EMAIL },
-      replyTo: { email: "ianveylo@gmail.com" },
+      replyTo: { email: "support@ianveylo.com" },
       to: [{ email: customer.email }],
       subject: "Your download from Ian Veylo",
       htmlContent: `<p>Thank you for your purchase.</p>${links.join("")}<p>Keep this email to download again.</p>`,

@@ -1,0 +1,124 @@
+// Paddle -> email s linkovima (Brevo) -> preuzimanje iz privatnog R2 spremnika.
+// Tajne (wrangler secret put ...): PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, BREVO_API_KEY, LINK_SECRET
+const BOOKS = {
+  obedience: { title: "The Obedience Protocol", file: "the-obedience-protocol.pdf" },
+  final: { title: "The Final Protocol", file: "the-final-protocol.pdf" },
+};
+const PRICES = {
+  pri_01ma1mfgxparyepffcnq8w2tv4: ["obedience"],
+  pri_01ma1mfh04yprxq4tnraet3ar4: ["obedience"],
+  pri_01ma1mfh2ybpnbbb0p1xkn887c: ["final"],
+  pri_01ma1mfh59w4jeqwc6n3540sv4: ["final"],
+  pri_01ma1mfh84fqsytkv1ffbgh93g: ["obedience", "final"],
+};
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/paddle" && request.method === "POST") return webhook(request, env);
+    if (url.pathname === "/download") return download(url, env);
+    if (url.pathname.startsWith("/assets/videos/")) return video(request, env, url);
+    return env.ASSETS.fetch(request);
+  },
+};
+
+// Video: prvo iz repozitorija, a ako ga tamo nema, iz R2 spremnika (s podrškom za premotavanje).
+async function video(request, env, url) {
+  const asset = await env.ASSETS.fetch(request);
+  if (asset.status !== 404) return asset;
+  const name = url.pathname.split("/").pop();
+  if (name !== "video-01.mp4") return asset;
+  const head = await env.BOOKS.head(name);
+  if (!head) return asset;
+  const headers = { "content-type": "video/mp4", "accept-ranges": "bytes" };
+  let start = 0, end = head.size - 1, status = 200;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") || "");
+  if (m && (m[1] || m[2])) {
+    if (m[1]) { start = Number(m[1]); if (m[2]) end = Math.min(Number(m[2]), end); }
+    else start = Math.max(head.size - Number(m[2]), 0);
+    if (start > end) return new Response(null, { status: 416, headers: { "content-range": `bytes */${head.size}` } });
+    status = 206;
+    headers["content-range"] = `bytes ${start}-${end}/${head.size}`;
+  }
+  headers["content-length"] = String(end - start + 1);
+  const object = await env.BOOKS.get(name, { range: { offset: start, length: end - start + 1 } });
+  return new Response(object.body, { status, headers });
+}
+
+async function hmac(secret, text) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(text));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function same(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+async function paddle(env, path) {
+  const r = await fetch("https://api.paddle.com" + path, { headers: { Authorization: "Bearer " + env.PADDLE_API_KEY } });
+  if (!r.ok) throw new Error("Paddle " + r.status);
+  return (await r.json()).data;
+}
+
+async function webhook(request, env) {
+  const body = await request.text();
+  const parts = (request.headers.get("Paddle-Signature") || "").split(";").map((p) => p.split("="));
+  const ts = (parts.find((p) => p[0] === "ts") || [])[1];
+  if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return new Response("bad timestamp", { status: 401 });
+  const expected = await hmac(env.PADDLE_WEBHOOK_SECRET, ts + ":" + body);
+  if (!parts.some((p) => p[0] === "h1" && same(p[1] || "", expected))) return new Response("bad signature", { status: 401 });
+
+  const event = JSON.parse(body);
+  if (event.event_type !== "transaction.completed") return new Response("ignored");
+  const txn = event.data;
+  const marker = "sent/" + txn.id;
+  if (await env.BOOKS.head(marker)) return new Response("already sent");
+
+  const books = [...new Set(txn.items.flatMap((i) => PRICES[i.price.id] || []))];
+  if (!books.length) return new Response("no books");
+
+  const customer = await paddle(env, "/customers/" + txn.customer_id);
+  const links = [];
+  for (const b of books) {
+    const s = await hmac(env.LINK_SECRET, txn.id + ":" + b);
+    links.push(`<p><a href="${env.SITE_URL}/download?t=${txn.id}&b=${b}&s=${s}">Download ${BOOKS[b].title}</a></p>`);
+  }
+  const r = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json" },
+    body: JSON.stringify({
+      sender: { name: "Ian Veylo", email: env.SENDER_EMAIL },
+      replyTo: { email: "ianveylo@gmail.com" },
+      to: [{ email: customer.email }],
+      subject: "Your download from Ian Veylo",
+      htmlContent: `<p>Thank you for your purchase.</p>${links.join("")}<p>Keep this email to download again.</p>`,
+    }),
+  });
+  // Greška -> Paddle ponavlja obavijest kasnije.
+  if (!r.ok) return new Response("email failed", { status: 502 });
+  await env.BOOKS.put(marker, new Date().toISOString());
+  return new Response("sent");
+}
+
+async function download(url, env) {
+  const t = url.searchParams.get("t") || "", b = url.searchParams.get("b") || "", s = url.searchParams.get("s") || "";
+  const book = Object.hasOwn(BOOKS, b) ? BOOKS[b] : null;
+  if (!book || !same(s, await hmac(env.LINK_SECRET, t + ":" + b))) return new Response("Invalid link", { status: 403 });
+  const adjustments = await paddle(env, "/adjustments?transaction_id=" + encodeURIComponent(t));
+  if (adjustments.some((a) => (a.action === "refund" || a.action === "chargeback") && a.status === "approved"))
+    return new Response("This order was refunded.", { status: 403 });
+  const file = await env.BOOKS.get(book.file);
+  if (!file) return new Response("File missing, please contact us.", { status: 404 });
+  return new Response(file.body, {
+    headers: {
+      "content-type": "application/pdf",
+      "content-disposition": `attachment; filename="${book.file}"`,
+      "cache-control": "private, no-store",
+    },
+  });
+}

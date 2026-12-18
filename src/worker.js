@@ -1,6 +1,3 @@
-vaScript
-Worker
- · JS
 // Paddle -> email s linkovima (Brevo) -> preuzimanje iz privatnog R2 spremnika.
 // Tajne (wrangler secret put ...): PADDLE_WEBHOOK_SECRET, PADDLE_API_KEY, BREVO_API_KEY, LINK_SECRET
 const BOOKS = {
@@ -14,7 +11,7 @@ const PRICES = {
   pri_01ma1mfh59w4jeqwc6n3540sv4: ["final"],
   pri_01ma1mfh84fqsytkv1ffbgh93g: ["obedience", "final"],
 };
- 
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -25,7 +22,7 @@ export default {
     return env.ASSETS.fetch(request);
   },
 };
- 
+
 // Prijava na newsletter: sprema email u Brevo listu (BREVO_LIST_ID).
 async function subscribe(request, env) {
   const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -41,7 +38,7 @@ async function subscribe(request, env) {
   console.log("Brevo subscribe failed", r.status, await r.text());
   return json({ ok: false, error: "brevo_error" }, 502);
 }
- 
+
 // Video: prvo iz repozitorija, a ako ga tamo nema, iz R2 spremnika (s podrškom za premotavanje).
 async function video(request, env, url) {
   const asset = await env.ASSETS.fetch(request);
@@ -64,27 +61,27 @@ async function video(request, env, url) {
   const object = await env.BOOKS.get(name, { range: { offset: start, length: end - start + 1 } });
   return new Response(object.body, { status, headers });
 }
- 
+
 async function hmac(secret, text) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, enc.encode(text));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
- 
+
 function same(a, b) {
   if (a.length !== b.length) return false;
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 }
- 
+
 async function paddle(env, path) {
   const r = await fetch("https://api.paddle.com" + path, { headers: { Authorization: "Bearer " + env.PADDLE_API_KEY } });
   if (!r.ok) throw new Error("Paddle " + r.status);
   return (await r.json()).data;
 }
- 
+
 async function webhook(request, env) {
   const body = await request.text();
   const parts = (request.headers.get("Paddle-Signature") || "").split(";").map((p) => p.split("="));
@@ -92,18 +89,18 @@ async function webhook(request, env) {
   if (!ts || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return new Response("bad timestamp", { status: 401 });
   const expected = await hmac(env.PADDLE_WEBHOOK_SECRET, ts + ":" + body);
   if (!parts.some((p) => p[0] === "h1" && same(p[1] || "", expected))) return new Response("bad signature", { status: 401 });
- 
+
   const event = JSON.parse(body);
   if (event.event_type !== "transaction.completed") return new Response("ignored");
   const txn = event.data;
   const marker = "sent/" + txn.id;
   if (await env.BOOKS.head(marker)) return new Response("already sent");
- 
+
   const books = [...new Set(txn.items.flatMap((i) => PRICES[i.price.id] || []))];
   if (!books.length) return new Response("no books");
- 
+
   const customer = await paddle(env, "/customers/" + txn.customer_id);
- 
+
   // Kreiranje download dugmadi za kupljene knjige.
   const links = [];
   for (const b of books) {
@@ -111,7 +108,7 @@ async function webhook(request, env) {
     links.push(`
       <tr>
         <td style="padding: 0 0 28px 0;">
- 
+
           <div style="
             font-family: Arial, sans-serif;
             font-size: 17px;
@@ -123,7 +120,7 @@ async function webhook(request, env) {
           ">
             ${BOOKS[b].title}
           </div>
- 
+
           <a
             href="${env.SITE_URL}/download?t=${txn.id}&b=${b}&s=${s}"
             style="
@@ -142,18 +139,18 @@ async function webhook(request, env) {
           >
             DOWNLOAD THE BOOK
           </a>
- 
+
         </td>
       </tr>
     `);
   }
- 
+
   const htmlContent = `
   <div style="
     background-color: #f3f1ed;
     padding: 35px 12px;
   ">
- 
+
     <table
       width="100%"
       cellpadding="0"
@@ -167,7 +164,7 @@ async function webhook(request, env) {
         color: #f5f0e7;
       "
     >
- 
+
       <!-- BRAND HEADER -->
       <tr>
         <td
@@ -184,7 +181,7 @@ async function webhook(request, env) {
           </div>
         </td>
       </tr>
- 
+
       <!-- MAIN TITLE -->
       <tr>
         <td
@@ -201,7 +198,7 @@ async function webhook(request, env) {
           ">
             Thank You for Your Order.
           </div>
- 
+
           <p style="
             font-size: 14px;
             line-height: 1.8;
@@ -213,11 +210,11 @@ async function webhook(request, env) {
           </p>
         </td>
       </tr>
- 
+
       <!-- BOOK DOWNLOAD SECTION -->
       <tr>
         <td style="padding: 30px 35px 20px;">
- 
+
           <div style="
             font-size: 11px;
             letter-spacing: 2px;
@@ -227,7 +224,7 @@ async function webhook(request, env) {
           ">
             YOUR DOWNLOADS
           </div>
- 
+
           <table
             width="100%"
             cellpadding="0"
@@ -236,10 +233,10 @@ async function webhook(request, env) {
           >
             ${links.join("")}
           </table>
- 
+
         </td>
       </tr>
- 
+
       <!-- FOOTER MESSAGE -->
       <tr>
         <td
@@ -259,7 +256,7 @@ async function webhook(request, env) {
           </p>
         </td>
       </tr>
- 
+
       <!-- BRAND FOOTER -->
       <tr>
         <td
@@ -276,7 +273,7 @@ async function webhook(request, env) {
           ">
             IAN VEYLO
           </div>
- 
+
           <p style="
             font-size: 11px;
             color: #888888;
@@ -286,11 +283,11 @@ async function webhook(request, env) {
           </p>
         </td>
       </tr>
- 
+
     </table>
   </div>
   `;
- 
+
   const r = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json" },
@@ -307,7 +304,7 @@ async function webhook(request, env) {
   await env.BOOKS.put(marker, new Date().toISOString());
   return new Response("sent");
 }
- 
+
 async function download(url, env) {
   const t = url.searchParams.get("t") || "", b = url.searchParams.get("b") || "", s = url.searchParams.get("s") || "";
   const book = Object.hasOwn(BOOKS, b) ? BOOKS[b] : null;
@@ -325,4 +322,3 @@ async function download(url, env) {
     },
   });
 }
- 

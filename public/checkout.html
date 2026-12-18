@@ -41,8 +41,8 @@ a{color:inherit}
 .empty{text-align:center;color:var(--mut);padding:10px 0}
 .empty a{color:var(--gold)}
 .lang{margin-top:auto;padding-top:40px;font-size:12px;color:#d9dde1}
-.frame{width:100%;max-width:360px}
-.checkout-container{min-height:560px}
+.frame{width:100%;max-width:360px}.right{align-items:flex-start}
+.checkout-container{width:100%;min-height:420px}.checkout-container iframe{display:block;width:100%!important;border:0}
 .note{font-size:11px;color:var(--mut);margin-top:14px;text-align:center}
 .done{display:none;width:100%;max-width:360px;text-align:center;padding-top:60px}
 .done h2{font:700 26px 'Jost',sans-serif;color:var(--gold);margin:0 0 12px}
@@ -155,7 +155,7 @@ a{color:inherit}
     ...(ptxn?{transactionId:ptxn}:{items:payload()}),
     settings:{
       displayMode:"inline",
-      frameTarget:"frame",
+      frameTarget:"checkout-container",
       frameInitialHeight:560,
       frameStyle:"width:100%;min-width:312px;background-color:transparent;border:none;",
       theme:"dark",

@@ -100,194 +100,11 @@ async function webhook(request, env) {
   if (!books.length) return new Response("no books");
 
   const customer = await paddle(env, "/customers/" + txn.customer_id);
-
-  // Kreiranje download dugmadi za kupljene knjige.
   const links = [];
   for (const b of books) {
     const s = await hmac(env.LINK_SECRET, txn.id + ":" + b);
-    links.push(`
-      <tr>
-        <td style="padding: 0 0 28px 0;">
-
-          <div style="
-            font-family: Arial, sans-serif;
-            font-size: 17px;
-            font-weight: bold;
-            color: #f5f0e7;
-            text-align: center;
-            padding-bottom: 14px;
-            letter-spacing: 0.3px;
-          ">
-            ${BOOKS[b].title}
-          </div>
-
-          <a
-            href="${env.SITE_URL}/download?t=${txn.id}&b=${b}&s=${s}"
-            style="
-              display: block;
-              background-color: #d6bd8a;
-              color: #10131b;
-              text-align: center;
-              padding: 16px 20px;
-              text-decoration: none;
-              font-family: Arial, sans-serif;
-              font-size: 12px;
-              font-weight: bold;
-              letter-spacing: 2px;
-              border-radius: 4px;
-            "
-          >
-            DOWNLOAD THE BOOK
-          </a>
-
-        </td>
-      </tr>
-    `);
+    links.push(`<p><a href="${env.SITE_URL}/download?t=${txn.id}&b=${b}&s=${s}">Download ${BOOKS[b].title}</a></p>`);
   }
-
-  const htmlContent = `
-  <div style="
-    background-color: #f3f1ed;
-    padding: 35px 12px;
-  ">
-
-    <table
-      width="100%"
-      cellpadding="0"
-      cellspacing="0"
-      border="0"
-      style="
-        max-width: 600px;
-        margin: 0 auto;
-        background-color: #10131b;
-        font-family: Arial, sans-serif;
-        color: #f5f0e7;
-      "
-    >
-
-      <!-- BRAND HEADER -->
-      <tr>
-        <td
-          align="center"
-          style="padding: 45px 25px 30px;"
-        >
-          <div style="
-            font-size: 25px;
-            font-weight: normal;
-            letter-spacing: 6px;
-            color: #d6bd8a;
-          ">
-            IAN VEYLO
-          </div>
-        </td>
-      </tr>
-
-      <!-- MAIN TITLE -->
-      <tr>
-        <td
-          style="
-            padding: 25px 30px 20px;
-            text-align: center;
-          "
-        >
-          <div style="
-            font-size: 30px;
-            line-height: 1.3;
-            font-weight: normal;
-            color: #f5f0e7;
-          ">
-            Thank You for Your Order.
-          </div>
-
-          <p style="
-            font-size: 14px;
-            line-height: 1.8;
-            color: #c5c1b9;
-            margin-top: 16px;
-          ">
-            Your payment was successful and your purchase is now ready.<br>
-            I'm truly grateful that you chose to read my work.
-          </p>
-        </td>
-      </tr>
-
-      <!-- BOOK DOWNLOAD SECTION -->
-      <tr>
-        <td style="padding: 30px 35px 20px;">
-
-          <div style="
-            font-size: 11px;
-            letter-spacing: 2px;
-            color: #d6bd8a;
-            margin-bottom: 28px;
-            text-align: center;
-          ">
-            YOUR DOWNLOADS
-          </div>
-
-          <table
-            width="100%"
-            cellpadding="0"
-            cellspacing="0"
-            border="0"
-          >
-            ${links.join("")}
-          </table>
-
-        </td>
-      </tr>
-
-      <!-- FOOTER MESSAGE -->
-      <tr>
-        <td
-          align="center"
-          style="padding: 5px 35px 35px;"
-        >
-          <p style="
-            font-size: 13px;
-            line-height: 1.8;
-            color: #c5c1b9;
-            text-align: center;
-          ">
-            Please keep this email safe. You can use the buttons above to
-            download your books again whenever you need them.<br><br>
-            Any questions or trouble with your download? Simply reply to this
-            email and I'll be glad to help.
-          </p>
-        </td>
-      </tr>
-
-      <!-- BRAND FOOTER -->
-      <tr>
-        <td
-          align="center"
-          style="
-            padding: 28px 20px;
-            border-top: 1px solid #393939;
-          "
-        >
-          <div style="
-            color: #d6bd8a;
-            letter-spacing: 5px;
-            font-size: 14px;
-          ">
-            IAN VEYLO
-          </div>
-
-          <p style="
-            font-size: 11px;
-            color: #888888;
-            margin-top: 12px;
-          ">
-            Enjoy the read. &mdash; Ian Veylo
-          </p>
-        </td>
-      </tr>
-
-    </table>
-  </div>
-  `;
-
   const r = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json" },
@@ -295,8 +112,8 @@ async function webhook(request, env) {
       sender: { name: "Ian Veylo", email: env.SENDER_EMAIL },
       replyTo: { email: "support@ianveylo.com" },
       to: [{ email: customer.email }],
-      subject: "Thank you for your order | Ian Veylo",
-      htmlContent,
+      subject: "Your download from Ian Veylo",
+      htmlContent: `<p>Thank you for your purchase.</p>${links.join("")}<p>Keep this email to download again.</p>`,
     }),
   });
   // Greška -> Paddle ponavlja obavijest kasnije.

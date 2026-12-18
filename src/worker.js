@@ -16,11 +16,28 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/paddle" && request.method === "POST") return webhook(request, env);
+    if (url.pathname === "/api/subscribe" && request.method === "POST") return subscribe(request, env);
     if (url.pathname === "/download") return download(url, env);
     if (url.pathname.startsWith("/assets/videos/")) return video(request, env, url);
     return env.ASSETS.fetch(request);
   },
 };
+
+// Prijava na newsletter: sprema email u Brevo listu (BREVO_LIST_ID).
+async function subscribe(request, env) {
+  const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  let email = "";
+  try { email = String((await request.json()).email || "").trim().toLowerCase(); } catch (e) {}
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) return json({ ok: false, error: "invalid_email" }, 400);
+  const r = await fetch("https://api.brevo.com/v3/contacts", {
+    method: "POST",
+    headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ email, listIds: [Number(env.BREVO_LIST_ID)], updateEnabled: true }),
+  });
+  if (r.ok) return json({ ok: true });
+  console.log("Brevo subscribe failed", r.status, await r.text());
+  return json({ ok: false, error: "brevo_error" }, 502);
+}
 
 // Video: prvo iz repozitorija, a ako ga tamo nema, iz R2 spremnika (s podrškom za premotavanje).
 async function video(request, env, url) {

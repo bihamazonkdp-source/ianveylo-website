@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="canonical" href="https://ianveylo.com/">
 <title>Ian Veylo — Author of The Obedience Protocol &amp; The Final Protocol | Official Site</title>
 <meta name="description" content="Official website of Ian Veylo, author of The Obedience Protocol and The Final Protocol. Read about the books, see the table of contents and get instant ebook access.">
@@ -75,7 +78,7 @@ nav li a:hover,nav li a:focus-visible,nav li a:active{background:#141210;color:#
 .btn.pb{border-radius:99px;text-transform:uppercase;letter-spacing:.1em;font-weight:700}
 .video{position:relative;max-width:860px;margin:24px auto 0;aspect-ratio:16/9;border:1px solid var(--gold2);border-radius:18px;box-shadow:0 0 40px rgba(212,176,106,.18);overflow:hidden;background:radial-gradient(circle at 30% 40%,#2b2112,#0a0908 70%);display:grid;place-items:center}
 .play{width:74px;height:74px;border-radius:50%;background:linear-gradient(135deg,#ffe08a,#e8b93f);display:grid;place-items:center;color:#1a1409;font-size:26px;cursor:pointer;box-shadow:0 0 0 10px rgba(212,176,106,.12)}
-.pflash{position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-61px 0 0 -37px;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:9px;background:rgba(10,8,5,.55);box-shadow:0 0 0 10px rgba(212,176,106,.12),0 0 22px rgba(236,201,111,.45);opacity:0;pointer-events:none;z-index:2}
+.pflash{position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-49px 0 0 -37px;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:9px;background:rgba(10,8,5,.55);box-shadow:0 0 0 10px rgba(212,176,106,.12),0 0 22px rgba(236,201,111,.45);opacity:0;pointer-events:none;z-index:2}
 .pflash i{display:block;width:8px;height:28px;border-radius:2px;background:linear-gradient(180deg,#ffe08a,#e8b93f)}
 .pflash.go{animation:pflash .75s ease-out forwards}
 @keyframes pflash{0%{opacity:0;transform:scale(.8)}20%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}
@@ -526,7 +529,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px;padding:
 <span class="pill rv">CLASSIFIED VIDEO MESSAGE</span>
 <h1 class="rv d1">Books About Manipulation, Power and the <em>Truth</em></h1>
 <p class="lead rv d2">Explore how your thoughts, beliefs and habits shape your world. Watch the message, then choose your book below.</p>
-<div class="video rv"><video id="heroVid" src="assets/videos/video-01.mp4" poster="assets/images/image-01.jpg" playsinline preload="auto" controls controlsList="nodownload noplaybackrate" disablePictureInPicture></video><div class="play" id="heroPlay" style="position:relative;top:-12px;z-index:1;pointer-events:none">▶</div><div class="pflash" id="heroFlash" aria-hidden="true"><i></i><i></i></div></div>
+<div class="video rv"><video id="heroVid" src="assets/videos/video-01.mp4" poster="assets/images/image-01.jpg" playsinline preload="auto" controls controlsList="nodownload noplaybackrate" disablePictureInPicture></video><div class="play" id="heroPlay" style="position:relative;top:0;z-index:1;pointer-events:none">▶</div><div class="pflash" id="heroFlash" aria-hidden="true"><i></i><i></i></div></div>
 <script>(function(){var v=document.getElementById("heroVid"),pl=document.getElementById("heroPlay");if(!v)return;function show(){pl.style.display="grid"}function hide(){pl.style.display="none"}v.addEventListener("pause",show);v.addEventListener("ended",show);var fl=document.getElementById("heroFlash");v.addEventListener("play",function(){hide();if(fl){fl.classList.remove("go");void fl.offsetWidth;fl.classList.add("go")}});v.addEventListener("error",function(){pl.style.display="none";var m=document.createElement("div");m.style.cssText="position:absolute;inset:0;display:grid;place-items:center;color:#f0d07a;font:600 14px Inter,sans-serif;text-align:center;padding:20px;z-index:3";m.textContent="Video se ne moze ucitati u ovom pregledniku. Otvori stranicu u Chrome ili Edge.";v.parentNode.appendChild(m)});})();</script>
 <p class="rv" style="margin-top:24px"><a href="#book-one" class="btn pb">Get the book</a></p>
 </div></section>

@@ -177,9 +177,6 @@ async function webhook(request, env) {
   const txn = event.data;
   const marker = "sent/" + txn.id;
 
-  if (await env.BOOKS.head(marker))
-    return new Response("already sent");
-
   const books = [...new Set(
     txn.items.flatMap((i) => PRICES[i.price.id] || [])
   )];

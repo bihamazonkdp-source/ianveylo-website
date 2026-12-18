@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Jost:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--l:#22272b;--r:#373c42;--card:#373c42;--line:#454b52;--gold:#d6a447;--gold2:#e6b95a;--text:#fff;--mut:#b9bec4;color-scheme:dark}
+:root{--l:#12100d;--r:#0a0908;--card:#12100d;--line:#2a2418;--gold:#ecc96f;--gold2:#cfa84f;--text:#efe7d6;--mut:#a89f8c;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
 body{font:400 14px/1.45 'Inter',system-ui,sans-serif;color:var(--text);background:var(--r)}
@@ -30,9 +30,9 @@ a{color:inherit}
 .item .p{font:700 17px 'Inter',sans-serif;margin-top:6px}
 .item .p s{font-weight:400;font-size:13px;color:var(--mut);margin-left:6px}
 .qty{display:inline-flex;align-items:center;gap:4px;margin-top:10px}
-.qty button{width:22px;height:22px;border:1px solid #5a6068;background:#2c3136;color:#fff;border-radius:4px;cursor:pointer;font-size:14px;line-height:1;padding:0}
+.qty button{width:22px;height:22px;border:1px solid #3a3020;background:#12100d;color:#fff;border-radius:4px;cursor:pointer;font-size:14px;line-height:1;padding:0}
 .qty button:hover{border-color:var(--gold)}
-.qty span{display:inline-block;min-width:50px;text-align:center;font-size:12px;border:1px solid #5a6068;background:#2c3136;border-radius:4px;padding:3px 0}
+.qty span{display:inline-block;min-width:50px;text-align:center;font-size:12px;border:1px solid #3a3020;background:#12100d;border-radius:4px;padding:3px 0}
 .qty .rm{width:auto;height:auto;margin-left:10px;background:none;border:0;color:var(--mut);font-size:12px;text-decoration:underline;cursor:pointer}
 .sum{margin-top:16px;padding:22px 32px 26px}
 .row{display:flex;justify-content:space-between;padding:10px 0;font-size:14px}
@@ -40,7 +40,7 @@ a{color:inherit}
 .row b{font-weight:700}
 .empty{text-align:center;color:var(--mut);padding:10px 0}
 .empty a{color:var(--gold)}
-.lang{margin-top:auto;padding-top:40px;font-size:12px;color:#d9dde1}
+.lang{margin-top:auto;padding-top:40px;font-size:12px;color:#d6cdb9}
 .frame{width:100%;max-width:360px}.right{align-items:flex-start}
 .checkout-container{width:100%;min-height:300px}.checkout-container iframe{display:block;width:100%!important;border:0}
 .note{font-size:11px;color:var(--mut);margin-top:14px;text-align:center}
@@ -107,7 +107,7 @@ a{color:inherit}
     var el=$("items");
     if(!items.length){el.innerHTML='<div class="empty">Your cart is empty. <a href="/#books">Continue shopping</a></div>';$("sum").style.display="none";return}
     var total=items.reduce(function(a,x){return a+OFFERS[x.k].price*x.qty},0);
-    el.innerHTML='<div class="now">'+money(total)+' now<small>inc. VAT</small></div>'+items.map(function(x,i){
+    el.innerHTML='<div class="now">'+money(total)+'<small>inc. VAT</small></div>'+items.map(function(x,i){
       var o=OFFERS[x.k];
       return '<div class="item"><img src="'+o.img+'" alt=""><div><div class="n">'+o.name+'</div><div class="p">'+money(o.price)+(o.old?'<s>'+money(o.old)+'</s>':'')+'</div>'
         +'<div class="qty"><button data-a="m" data-i="'+i+'" aria-label="Decrease">\u2212</button><span>'+x.qty+'</span><button data-a="p" data-i="'+i+'" aria-label="Increase">+</button>'
@@ -134,7 +134,7 @@ a{color:inherit}
     $("sub").textContent=money(d.totals.subtotal,c);
     $("tax").textContent=money(d.totals.tax,c);
     $("due").textContent=money(d.totals.total,c);
-    var n=document.querySelector(".now");if(n)n.innerHTML=money(d.totals.total,c)+' now<small>inc. VAT</small>';
+    var n=document.querySelector(".now");if(n)n.innerHTML=money(d.totals.total,c)+'<small>inc. VAT</small>';
   }
 
   var started=false;
@@ -159,7 +159,7 @@ a{color:inherit}
       frameInitialHeight:300,
       frameStyle:"width:100%;min-width:312px;background-color:transparent;border:none;",
       theme:"dark",
-      variant:"express",
+      variant:"one-page",
       locale:"en",
       allowLogout:false,
       showAddDiscounts:true

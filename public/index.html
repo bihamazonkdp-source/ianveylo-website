@@ -758,9 +758,7 @@ var v=document.querySelector(".video");
 document.querySelectorAll(".pb").forEach(function(b){b.addEventListener("click",function(){
 if(v){v.classList.add("lit");setTimeout(function(){v.classList.remove("lit")},900)}
 setTimeout(function(){var c=document.querySelectorAll("#books .card");c.forEach(function(x){x.classList.add("flash")});setTimeout(function(){c.forEach(function(x){x.classList.remove("flash")})},1600)},500)})});
-/* ===== BREVO SUBSCRIBE =====
-   Zalijepi link Brevo forme (Contacts > Forms > tvoja forma > Share > link koji zavrsava na sibforms.com/serve/...) */
-var BREVO_FORM_URL="PASTE_BREVO_FORM_URL_HERE";
+/* ===== BREVO SUBSCRIBE (preko /api/subscribe u Workeru) ===== */
 (function(){
   var sb=document.getElementById("sb"),i=document.getElementById("em"),m=document.getElementById("sm"),busy=false;
   if(!sb||!i||!m)return;
@@ -768,14 +766,14 @@ var BREVO_FORM_URL="PASTE_BREVO_FORM_URL_HERE";
     if(busy)return;
     var v=i.value.trim();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){m.textContent="Please enter a valid email.";return}
-    if(BREVO_FORM_URL.indexOf("sibforms.com")<0){m.textContent="Subscribing is not available right now. Please try again later.";return}
     busy=true;sb.disabled=true;m.textContent="Subscribing…";
-    var fd=new FormData();fd.append("EMAIL",v);fd.append("email_address_check","");fd.append("locale","en");fd.append("html_type","simple");
-    fetch(BREVO_FORM_URL,{method:"POST",mode:"no-cors",body:fd}).then(function(){
-      m.textContent="Thanks! You’re on the list. Check your inbox for a welcome email.";i.value="";
-    }).catch(function(){
-      m.textContent="Something went wrong. Please try again.";
-    }).then(function(){busy=false;sb.disabled=false});
+    fetch("/api/subscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:v})})
+    .then(function(r){return r.json().then(function(d){return{ok:r.ok&&d.ok}})})
+    .then(function(x){
+      if(x.ok){m.textContent="Thanks! You’re on the list.";i.value=""}
+      else m.textContent="Something went wrong. Please try again.";
+    }).catch(function(){m.textContent="Something went wrong. Please try again."})
+    .then(function(){busy=false;sb.disabled=false});
   }
   sb.onclick=submit;
   i.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();submit()}});

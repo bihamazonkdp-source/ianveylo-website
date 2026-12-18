@@ -738,7 +738,28 @@ var v=document.querySelector(".video");
 document.querySelectorAll(".pb").forEach(function(b){b.addEventListener("click",function(){
 if(v){v.classList.add("lit");setTimeout(function(){v.classList.remove("lit")},900)}
 setTimeout(function(){var c=document.querySelectorAll("#books .card");c.forEach(function(x){x.classList.add("flash")});setTimeout(function(){c.forEach(function(x){x.classList.remove("flash")})},1600)},500)})});
-var sb=document.getElementById("sb");if(sb)sb.onclick=function(){var i=document.getElementById("em"),m=document.getElementById("sm");if(i.value.indexOf("@")>0){m.textContent="Thanks! You’re on the list.";i.value=""}else{m.textContent="Please enter a valid email."}};
+/* ===== BREVO SUBSCRIBE =====
+   Zalijepi link Brevo forme (Contacts > Forms > tvoja forma > Share > link koji zavrsava na sibforms.com/serve/...) */
+var BREVO_FORM_URL="PASTE_BREVO_FORM_URL_HERE";
+(function(){
+  var sb=document.getElementById("sb"),i=document.getElementById("em"),m=document.getElementById("sm"),busy=false;
+  if(!sb||!i||!m)return;
+  function submit(){
+    if(busy)return;
+    var v=i.value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){m.textContent="Please enter a valid email.";return}
+    if(BREVO_FORM_URL.indexOf("sibforms.com")<0){m.textContent="Subscribing is not available right now. Please try again later.";return}
+    busy=true;sb.disabled=true;m.textContent="Subscribing…";
+    var fd=new FormData();fd.append("EMAIL",v);fd.append("email_address_check","");fd.append("locale","en");fd.append("html_type","simple");
+    fetch(BREVO_FORM_URL,{method:"POST",mode:"no-cors",body:fd}).then(function(){
+      m.textContent="Thanks! You’re on the list. Check your inbox for a welcome email.";i.value="";
+    }).catch(function(){
+      m.textContent="Something went wrong. Please try again.";
+    }).then(function(){busy=false;sb.disabled=false});
+  }
+  sb.onclick=submit;
+  i.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();submit()}});
+})();
 var els=document.querySelectorAll(".rv");
 if("IntersectionObserver" in window){var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target)}})},{threshold:.12});els.forEach(function(el){io.observe(el)})}else{els.forEach(function(el){el.classList.add("in")})}
 

@@ -63,7 +63,8 @@ Ključeve nikad ne upisuj u GitHub.
 
 ## 7. Paddle
 1. Checkout > Website approval > dodaj `ianveylo.com` i pričekaj odobrenje.
-2. Checkout > Checkout settings > Default payment link: `https://ianveylo.com/`
+2. Checkout > Checkout settings > Default payment link: `https://ianveylo.com/checkout`
+   (stranica `public/checkout.html` je naša Paddle naplata; gumbi na stranici vode na `/checkout?items=all` ili `b1`, `b1x`, `b2`, `b2x`, npr. `/checkout?items=b1:1,b2:1`)
 3. Dovrši provjeru računa i podatke za isplatu ako Paddle to još traži.
 
 ## 8. Test

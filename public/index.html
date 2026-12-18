@@ -890,9 +890,9 @@ var PADDLE_PRICES={
     Paddle.Initialize({token:PADDLE_TOKEN});ready=true;
   }
   window.openCheckout=function(items){
-    var list=items.map(function(x){return{priceId:PADDLE_PRICES[x.id.split("-")[0]],quantity:x.qty}});
-    if(!ready||!list.length||list.some(function(x){return !x.priceId})){alert("Checkout is not available right now. Please try again later.");return}
-    Paddle.Checkout.open({items:list,settings:{displayMode:"overlay",theme:"dark"}});
+    var parts=items.map(function(x){var k=x.id.split("-")[0];return PADDLE_PRICES[k]?k+":"+x.qty:null});
+    if(!items.length||parts.some(function(x){return !x})){alert("Checkout is not available right now. Please try again later.");return}
+    location.href="/checkout?items="+parts.join(",");
   };
   window.buyNow=function(p){openCheckout([{id:p.id,qty:1}])};
 })();

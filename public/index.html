@@ -736,7 +736,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px;padding:
 <div class="cdh"><h2>Your cart</h2><button type="button" class="cdx" id="cdx" aria-label="Close cart"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
 <div class="cdc"><span>Product</span><span>Total</span></div>
 <div class="cdb" id="cdb"></div>
-<div class="cdup" id="cdup" hidden><h4 id="cduh">Also: get The Obedience Protocol — save money</h4><div class="row"><div class="cth"><div class="book" id="cduimg"></div></div><div class="mid"><b id="cduname">The Obedience Protocol</b><span class="fm">Ebook</span><div class="pr"><span id="cdup1">$11.00</span><s id="cduold">$18.00</s><i class="off" id="cduoff">Save $6.99</i></div></div><button type="button" class="add" id="cduadd">+ Add</button></div></div>
+<div class="cdup" id="cdup" hidden><h4 id="cduh">Also: get The Obedience Protocol — save money</h4><div class="row"><div class="cth"><div class="book" id="cduimg"></div></div><div class="mid"><b id="cduname">The Obedience Protocol</b><span class="fm">Ebook</span><div class="pr"><span id="cdup1">$8.00</span><s id="cduold">$18.00</s><i class="off" id="cduoff">Save $10.00</i></div></div><button type="button" class="add" id="cduadd">+ Add</button></div></div>
 <div class="cdf" id="cdf"><div class="cdt"><b>Estimated total</b><span id="cdtot">$0.00 USD</span></div>
 <button type="button" class="cdk" id="cdk">Check out</button>
 <div class="cdn" id="cdn" role="status"></div></div>
@@ -897,9 +897,9 @@ var PADDLE_TOKEN="live_9993b1d4cf4a7b153bf6fcc36a2";
 var PADDLE_PRICES={
   all:"pri_01ma1mfh84fqsytkv1ffbgh93g",  /* Complete Collection   $28.00 */
   b1:"pri_01ma1mfgxparyepffcnq8w2tv4",   /* Obedience Protocol    $20.00 */
-  b1x:"pri_01ma1mfh04yprxq4tnraet3ar4",  /* Obedience, ponuda     $13.00 */
+  b1x:"pri_01ma1mfh04yprxq4tnraet3ar4",  /* Obedience, ponuda     $10.00 */
   b2:"pri_01ma1mfh2ybpnbbb0p1xkn887c",   /* Final Protocol        $18.00 */
-  b2x:"pri_01ma1mfh59w4jeqwc6n3540sv4"   /* Final, ponuda         $11.00 */
+  b2x:"pri_01ma1mfh59w4jeqwc6n3540sv4"   /* Final, ponuda         $8.00  */
 };
 (function(){
   var ready=false;
@@ -916,7 +916,7 @@ var PADDLE_PRICES={
 })();
 
 /* cart drawer (preview: in-memory only) */
-var PRODS={"#product":{id:"all",name:"Complete Collection — Ebook",price:25,cover:'<img class="col" src="'+document.querySelector("#bundle .book>img").src+'" alt="Complete Collection">'}};
+var PRODS={"#product":{id:"all",name:"Complete Collection — Ebook",price:28,cover:'<img class="col" src="'+document.querySelector("#bundle .book>img").src+'" alt="Complete Collection">'}};
 (function(){
   var items=[];
   var dr=document.getElementById("cdr"),ov=document.getElementById("cov"),body=document.getElementById("cdb"),tot=document.getElementById("cdtot"),foot=document.getElementById("cdf"),note=document.getElementById("cdn");
@@ -925,8 +925,8 @@ var PRODS={"#product":{id:"all",name:"Complete Collection — Ebook",price:25,co
   var UI=document.querySelectorAll("#books .card:not(#bundle) .book>img");
   function mk(src,alt){return '<img class="col" src="'+src+'" alt="'+alt+'">'}
   var OFF={
-    b1:{key:"b1x-",name:"The Obedience Protocol",cover:mk(UI[0].src,"The Obedience Protocol"),price:13,old:20.00},
-    b2:{key:"b2x-",name:"The Final Protocol",cover:mk(UI[1].src,"The Final Protocol"),price:11,old:18.00}
+    b1:{key:"b1x-",name:"The Obedience Protocol",cover:mk(UI[0].src,"The Obedience Protocol"),price:10,old:20.00},
+    b2:{key:"b2x-",name:"The Final Protocol",cover:mk(UI[1].src,"The Final Protocol"),price:8,old:18.00}
   };
   var up=document.getElementById("cdup"),cur=null;
   function upsell(){

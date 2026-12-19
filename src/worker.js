@@ -14,14 +14,19 @@ const PRICES = {
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname === "/api/paddle" && request.method === "POST") return webhook(request, env);
-    if (url.pathname === "/api/subscribe" && request.method === "POST") return subscribe(request, env);
-    if (url.pathname === "/download") return download(url, env);
-    if (url.pathname.startsWith("/assets/videos/")) return video(request, env, url);
-    return env.ASSETS.fetch(request);
+    try { return await route(request, env); }
+    catch (e) { console.log("Unhandled error", request.method, new URL(request.url).pathname, String(e)); return new Response("Something went wrong, please try again.", { status: 500 }); }
   },
 };
+
+async function route(request, env) {
+  const url = new URL(request.url);
+  if (url.pathname === "/api/paddle" && request.method === "POST") return webhook(request, env);
+  if (url.pathname === "/api/subscribe" && request.method === "POST") return subscribe(request, env);
+  if (url.pathname === "/download") return download(url, env);
+  if (url.pathname.startsWith("/assets/videos/")) return video(request, env, url);
+  return env.ASSETS.fetch(request);
+}
 
 // Prijava na newsletter: sprema email u Brevo listu (BREVO_LIST_ID).
 async function subscribe(request, env) {
@@ -62,6 +67,38 @@ async function video(request, env, url) {
   return new Response(object.body, { status, headers });
 }
 
+// Izgled emaila (tabele + inline stilovi, da radi u Gmailu, Outlooku i Appleu).
+const MAIL = { bg: "#0f1118", card: "#0f1118", line: "#2b2e38", gold: "#d6bc8a", text: "#f2efe8", muted: "#a7a69f" };
+function bookEmail(links) {
+  const font = "font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;";
+  const rows = links.map((l) => `
+        <tr><td style="padding:22px 32px 0 32px;${font}font-size:17px;font-weight:700;color:${MAIL.text};text-align:left;">${l.title}</td></tr>
+        <tr><td style="padding:10px 32px 0 32px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td align="center" bgcolor="${MAIL.gold}" style="background:${MAIL.gold};border-radius:6px;">
+              <a href="${l.url.replaceAll("&", "&amp;")}" target="_blank" style="display:block;padding:15px 20px;${font}font-size:14px;font-weight:700;letter-spacing:.5px;color:#1a1409;text-decoration:none;text-transform:uppercase;">Download the book</a>
+            </td></tr></table>
+        </td></tr>`).join("");
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Your books are ready</title></head>
+<body style="margin:0;padding:0;background:${MAIL.bg};" bgcolor="${MAIL.bg}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your books are ready to download.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${MAIL.bg}" style="background:${MAIL.bg};"><tr><td align="center" style="padding:24px 12px;">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${MAIL.card}" style="width:100%;max-width:600px;background:${MAIL.card};border:1px solid ${MAIL.line};border-radius:14px;">
+    <tr><td align="center" style="padding:30px 32px 22px 32px;${font}font-size:22px;font-weight:700;letter-spacing:1px;color:${MAIL.gold};">IAN VEYLO</td></tr>
+    <tr><td style="padding:0 32px;"><div style="border-top:1px solid ${MAIL.line};font-size:0;line-height:0;">&nbsp;</div></td></tr>
+    <tr><td align="center" style="padding:30px 32px 6px 32px;${font}font-size:28px;line-height:34px;color:${MAIL.text};">Your Books Are Ready.</td></tr>
+    <tr><td align="center" style="padding:6px 32px 0 32px;${font}font-size:15px;line-height:22px;color:${MAIL.muted};">Thank you for your purchase.<br>Your reading journey begins here.</td></tr>
+    <tr><td align="center" style="padding:30px 32px 0 32px;${font}font-size:12px;font-weight:700;letter-spacing:1.5px;color:${MAIL.gold};">YOUR PURCHASE</td></tr>${rows}
+    <tr><td align="center" style="padding:26px 32px 0 32px;${font}font-size:13px;line-height:19px;color:${MAIL.muted};">Keep this email safe. You can return to your downloads whenever you need them.</td></tr>
+    <tr><td style="padding:26px 32px 0 32px;"><div style="border-top:1px solid ${MAIL.line};font-size:0;line-height:0;">&nbsp;</div></td></tr>
+    <tr><td align="center" style="padding:22px 32px 4px 32px;${font}font-size:17px;font-weight:700;letter-spacing:1px;color:${MAIL.gold};">IAN VEYLO</td></tr>
+    <tr><td align="center" style="padding:0 32px 28px 32px;${font}font-size:12px;color:${MAIL.muted};">Thank you for being a reader. Questions? Reply to this email or write to support@ianveylo.com.</td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+}
+
 async function hmac(secret, text) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -99,11 +136,14 @@ async function webhook(request, env) {
   const books = [...new Set(txn.items.flatMap((i) => PRICES[i.price.id] || []))];
   if (!books.length) return new Response("no books");
 
-  const customer = await paddle(env, "/customers/" + txn.customer_id);
+  let customer;
+  try { customer = await paddle(env, "/customers/" + txn.customer_id); }
+  catch (e) { console.log("Paddle customer lookup failed", String(e)); return new Response("customer lookup failed", { status: 502 }); }
+  if (!customer || !customer.email) { console.log("No customer email for", txn.id); return new Response("no customer email", { status: 502 }); }
   const links = [];
   for (const b of books) {
     const s = await hmac(env.LINK_SECRET, txn.id + ":" + b);
-    links.push(`<p><a href="${env.SITE_URL}/download?t=${txn.id}&b=${b}&s=${s}">Download ${BOOKS[b].title}</a></p>`);
+    links.push({ title: BOOKS[b].title, url: `${env.SITE_URL}/download?t=${encodeURIComponent(txn.id)}&b=${b}&s=${s}` });
   }
   const r = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
@@ -113,11 +153,12 @@ async function webhook(request, env) {
       replyTo: { email: "support@ianveylo.com" },
       to: [{ email: customer.email }],
       subject: "Your download from Ian Veylo",
-      htmlContent: `<p>Thank you for your purchase.</p>${links.join("")}<p>Keep this email to download again.</p>`,
+      htmlContent: bookEmail(links),
+      textContent: `Thank you for your purchase.\n\n${links.map((l) => `${l.title}: ${l.url}`).join("\n")}\n\nKeep this email to download again.`,
     }),
   });
   // Greška -> Paddle ponavlja obavijest kasnije.
-  if (!r.ok) return new Response("email failed", { status: 502 });
+  if (!r.ok) { console.log("Brevo send failed", r.status, await r.text()); return new Response("email failed", { status: 502 }); }
   await env.BOOKS.put(marker, new Date().toISOString());
   return new Response("sent");
 }
@@ -126,7 +167,9 @@ async function download(url, env) {
   const t = url.searchParams.get("t") || "", b = url.searchParams.get("b") || "", s = url.searchParams.get("s") || "";
   const book = Object.hasOwn(BOOKS, b) ? BOOKS[b] : null;
   if (!book || !same(s, await hmac(env.LINK_SECRET, t + ":" + b))) return new Response("Invalid link", { status: 403 });
-  const adjustments = await paddle(env, "/adjustments?transaction_id=" + encodeURIComponent(t));
+  let adjustments;
+  try { adjustments = await paddle(env, "/adjustments?transaction_id=" + encodeURIComponent(t)); }
+  catch (e) { console.log("Paddle adjustments lookup failed", String(e)); return new Response("Download temporarily unavailable, please try again in a minute.", { status: 503, headers: { "retry-after": "60" } }); }
   if (adjustments.some((a) => (a.action === "refund" || a.action === "chargeback") && a.status === "approved"))
     return new Response("This order was refunded.", { status: 403 });
   const file = await env.BOOKS.get(book.file);

@@ -14,14 +14,19 @@ const PRICES = {
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname === "/api/paddle" && request.method === "POST") return webhook(request, env);
-    if (url.pathname === "/api/subscribe" && request.method === "POST") return subscribe(request, env);
-    if (url.pathname === "/download") return download(url, env);
-    if (url.pathname.startsWith("/assets/videos/")) return video(request, env, url);
-    return env.ASSETS.fetch(request);
+    try { return await route(request, env); }
+    catch (e) { console.log("Unhandled error", request.method, new URL(request.url).pathname, String(e)); return new Response("Something went wrong, please try again.", { status: 500 }); }
   },
 };
+
+async function route(request, env) {
+  const url = new URL(request.url);
+  if (url.pathname === "/api/paddle" && request.method === "POST") return webhook(request, env);
+  if (url.pathname === "/api/subscribe" && request.method === "POST") return subscribe(request, env);
+  if (url.pathname === "/download") return download(url, env);
+  if (url.pathname.startsWith("/assets/videos/")) return video(request, env, url);
+  return env.ASSETS.fetch(request);
+}
 
 // Prijava na newsletter: sprema email u Brevo listu (BREVO_LIST_ID).
 async function subscribe(request, env) {
@@ -99,11 +104,14 @@ async function webhook(request, env) {
   const books = [...new Set(txn.items.flatMap((i) => PRICES[i.price.id] || []))];
   if (!books.length) return new Response("no books");
 
-  const customer = await paddle(env, "/customers/" + txn.customer_id);
+  let customer;
+  try { customer = await paddle(env, "/customers/" + txn.customer_id); }
+  catch (e) { console.log("Paddle customer lookup failed", String(e)); return new Response("customer lookup failed", { status: 502 }); }
+  if (!customer || !customer.email) { console.log("No customer email for", txn.id); return new Response("no customer email", { status: 502 }); }
   const links = [];
   for (const b of books) {
     const s = await hmac(env.LINK_SECRET, txn.id + ":" + b);
-    links.push(`<p><a href="${env.SITE_URL}/download?t=${txn.id}&b=${b}&s=${s}">Download ${BOOKS[b].title}</a></p>`);
+    links.push({ title: BOOKS[b].title, url: `${env.SITE_URL}/download?t=${encodeURIComponent(txn.id)}&b=${b}&s=${s}` });
   }
   const r = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
@@ -113,11 +121,12 @@ async function webhook(request, env) {
       replyTo: { email: "support@ianveylo.com" },
       to: [{ email: customer.email }],
       subject: "Your download from Ian Veylo",
-      htmlContent: `<p>Thank you for your purchase.</p>${links.join("")}<p>Keep this email to download again.</p>`,
+      htmlContent: `<p>Thank you for your purchase.</p>${links.map((l) => `<p><a href="${l.url.replaceAll("&", "&amp;")}">Download ${l.title}</a></p>`).join("")}<p>Keep this email to download again.</p>`,
+      textContent: `Thank you for your purchase.\n\n${links.map((l) => `${l.title}: ${l.url}`).join("\n")}\n\nKeep this email to download again.`,
     }),
   });
   // Greška -> Paddle ponavlja obavijest kasnije.
-  if (!r.ok) return new Response("email failed", { status: 502 });
+  if (!r.ok) { console.log("Brevo send failed", r.status, await r.text()); return new Response("email failed", { status: 502 }); }
   await env.BOOKS.put(marker, new Date().toISOString());
   return new Response("sent");
 }
@@ -126,7 +135,9 @@ async function download(url, env) {
   const t = url.searchParams.get("t") || "", b = url.searchParams.get("b") || "", s = url.searchParams.get("s") || "";
   const book = Object.hasOwn(BOOKS, b) ? BOOKS[b] : null;
   if (!book || !same(s, await hmac(env.LINK_SECRET, t + ":" + b))) return new Response("Invalid link", { status: 403 });
-  const adjustments = await paddle(env, "/adjustments?transaction_id=" + encodeURIComponent(t));
+  let adjustments;
+  try { adjustments = await paddle(env, "/adjustments?transaction_id=" + encodeURIComponent(t)); }
+  catch (e) { console.log("Paddle adjustments lookup failed", String(e)); return new Response("Download temporarily unavailable, please try again in a minute.", { status: 503, headers: { "retry-after": "60" } }); }
   if (adjustments.some((a) => (a.action === "refund" || a.action === "chargeback") && a.status === "approved"))
     return new Response("This order was refunded.", { status: 403 });
   const file = await env.BOOKS.get(book.file);

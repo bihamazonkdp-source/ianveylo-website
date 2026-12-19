@@ -144,3 +144,16 @@ test("preuzimanje: Paddle API privremeno pada -> kontroliran odgovor, ne iznimka
   const res = await worker.fetch(new Request(linksFrom(net.brevo[0])[0]), env);
   assert.ok(res.status === 503 || res.status === 200, "status " + res.status);
 });
+
+test("novi email: jedna knjiga = jedan gumb, bundle = dva, linkovi rade", async () => {
+  let env = makeEnv(), net = mockNetwork();
+  await worker.fetch(signed(completed("txn_one", "pri_01ma1mfgxparyepffcnq8w2tv4")), env);
+  assert.equal((net.brevo[0].htmlContent.match(/Download the book/g) || []).length, 1);
+  assert.match(net.brevo[0].htmlContent, /Your Books Are Ready\./);
+  assert.match(net.brevo[0].htmlContent, /The Obedience Protocol/);
+  assert.doesNotMatch(net.brevo[0].htmlContent, /The Final Protocol/);
+  env = makeEnv(); net = mockNetwork();
+  await worker.fetch(signed(completed("txn_two")), env);
+  assert.equal((net.brevo[0].htmlContent.match(/Download the book/g) || []).length, 2);
+  for (const link of linksFrom(net.brevo[0])) assert.equal((await worker.fetch(new Request(link), env)).status, 200);
+});

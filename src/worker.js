@@ -67,6 +67,38 @@ async function video(request, env, url) {
   return new Response(object.body, { status, headers });
 }
 
+// Izgled emaila (tabele + inline stilovi, da radi u Gmailu, Outlooku i Appleu).
+const MAIL = { bg: "#0f1118", card: "#0f1118", line: "#2b2e38", gold: "#d6bc8a", text: "#f2efe8", muted: "#a7a69f" };
+function bookEmail(links) {
+  const font = "font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;";
+  const rows = links.map((l) => `
+        <tr><td style="padding:22px 32px 0 32px;${font}font-size:17px;font-weight:700;color:${MAIL.text};text-align:left;">${l.title}</td></tr>
+        <tr><td style="padding:10px 32px 0 32px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td align="center" bgcolor="${MAIL.gold}" style="background:${MAIL.gold};border-radius:6px;">
+              <a href="${l.url.replaceAll("&", "&amp;")}" target="_blank" style="display:block;padding:15px 20px;${font}font-size:14px;font-weight:700;letter-spacing:.5px;color:#1a1409;text-decoration:none;text-transform:uppercase;">Download the book</a>
+            </td></tr></table>
+        </td></tr>`).join("");
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Your books are ready</title></head>
+<body style="margin:0;padding:0;background:${MAIL.bg};" bgcolor="${MAIL.bg}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your books are ready to download.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${MAIL.bg}" style="background:${MAIL.bg};"><tr><td align="center" style="padding:24px 12px;">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${MAIL.card}" style="width:100%;max-width:600px;background:${MAIL.card};border:1px solid ${MAIL.line};border-radius:14px;">
+    <tr><td align="center" style="padding:30px 32px 22px 32px;${font}font-size:22px;font-weight:700;letter-spacing:1px;color:${MAIL.gold};">IAN VEYLO</td></tr>
+    <tr><td style="padding:0 32px;"><div style="border-top:1px solid ${MAIL.line};font-size:0;line-height:0;">&nbsp;</div></td></tr>
+    <tr><td align="center" style="padding:30px 32px 6px 32px;${font}font-size:28px;line-height:34px;color:${MAIL.text};">Your Books Are Ready.</td></tr>
+    <tr><td align="center" style="padding:6px 32px 0 32px;${font}font-size:15px;line-height:22px;color:${MAIL.muted};">Thank you for your purchase.<br>Your reading journey begins here.</td></tr>
+    <tr><td align="center" style="padding:30px 32px 0 32px;${font}font-size:12px;font-weight:700;letter-spacing:1.5px;color:${MAIL.gold};">YOUR PURCHASE</td></tr>${rows}
+    <tr><td align="center" style="padding:26px 32px 0 32px;${font}font-size:13px;line-height:19px;color:${MAIL.muted};">Keep this email safe. You can return to your downloads whenever you need them.</td></tr>
+    <tr><td style="padding:26px 32px 0 32px;"><div style="border-top:1px solid ${MAIL.line};font-size:0;line-height:0;">&nbsp;</div></td></tr>
+    <tr><td align="center" style="padding:22px 32px 4px 32px;${font}font-size:17px;font-weight:700;letter-spacing:1px;color:${MAIL.gold};">IAN VEYLO</td></tr>
+    <tr><td align="center" style="padding:0 32px 28px 32px;${font}font-size:12px;color:${MAIL.muted};">Thank you for being a reader. Questions? Reply to this email or write to support@ianveylo.com.</td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+}
+
 async function hmac(secret, text) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -121,7 +153,7 @@ async function webhook(request, env) {
       replyTo: { email: "support@ianveylo.com" },
       to: [{ email: customer.email }],
       subject: "Your download from Ian Veylo",
-      htmlContent: `<p>Thank you for your purchase.</p>${links.map((l) => `<p><a href="${l.url.replaceAll("&", "&amp;")}">Download ${l.title}</a></p>`).join("")}<p>Keep this email to download again.</p>`,
+      htmlContent: bookEmail(links),
       textContent: `Thank you for your purchase.\n\n${links.map((l) => `${l.title}: ${l.url}`).join("\n")}\n\nKeep this email to download again.`,
     }),
   });
